@@ -1,0 +1,6 @@
+id=airpods_ksu
+name=AirPods 助手
+version=v1.1.0
+versionCode=110
+author=airpods-ksu
+description=为 Android (KernelSU) 提供贴近苹果生态的 AirPods 连接弹窗、降噪/通透/自适应模式切换与电量显示（纯协议动态探测、零遥测、卸载无残留）。
