@@ -67,11 +67,7 @@ class AirPodsNotificationManager(private val context: Context) {
                 active = activeMode,
             )
             actionModes.forEach { mode ->
-                val label = when {
-                    state.pendingNoiseControl == mode -> "⏳ ${mode.labelZh}"
-                    activeMode == mode -> "✓ ${mode.labelZh}"
-                    else -> mode.labelZh
-                }
+                val label = if (activeMode == mode) "✓ ${mode.labelZh}" else mode.labelZh
                 val intent = Intent(context, AirPodsForegroundService::class.java).apply {
                     action = AirPodsForegroundService.ACTION_SWITCH_NOISE_MODE
                     putExtra(AirPodsForegroundService.EXTRA_NOISE_MODE_WIRE, mode.wireValue)
@@ -119,8 +115,7 @@ class AirPodsNotificationManager(private val context: Context) {
         }
 
         if (state.capabilities.supportsNoiseControl) {
-            val modeLabel = state.pendingNoiseControl?.let { "切换中(${it.labelZh})" }
-                ?: state.confirmedNoiseControl?.labelZh
+            val modeLabel = (state.pendingNoiseControl ?: state.confirmedNoiseControl)?.labelZh
             if (modeLabel != null) {
                 parts += "模式: $modeLabel"
             }

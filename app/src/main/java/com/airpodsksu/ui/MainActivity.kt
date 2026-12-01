@@ -343,7 +343,6 @@ private fun MainRootScreen(
                         scrollBehavior = settingsScrollBehavior,
                         onPopupEnabledChange = { app.preferences.setPopupEnabled(it) },
                         onBleLidPopupChange = { app.preferences.setBleLidPopupEnabled(it) },
-                        onAutoDismissSecChange = { app.preferences.setPopupAutoDismissSec(it) },
                         onOngoingNotifChange = { app.preferences.setOngoingNotificationEnabled(it) },
                         onRequestOverlayPermission = onOpenOverlaySettings,
                         onRequestRuntimePermissions = { permissionLauncher.launch(requiredPermissions) },

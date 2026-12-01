@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Only our signed APK can send UI requests to the SystemUI-side receiver.
+         The APK itself requests no Bluetooth or network access. -->
+    <permission android:name="com.airpodsksu.xposed.permission.DEVICE_CONTROLS"
+        android:protectionLevel="signature" />
+    <uses-permission android:name="com.airpodsksu.xposed.permission.DEVICE_CONTROLS" />
+
+    <!-- Exact recipients of the artwork grants. ActivityManager silently skips a
+         URI grant if the recipient is not visible to the provider package. -->
+    <queries>
+        <package android:name="com.android.settings" />
+        <package android:name="com.android.systemui" />
+    </queries>
+
+    <application
+        android:allowBackup="false"
+        android:description="@string/xposed_description"
+        android:label="@string/app_name">
+
+        <!-- 只读图标提供者：系统设置读取左耳/右耳/充电盒图标（见 ArtProvider）。 -->
+        <provider
+            android:name=".ArtProvider"
+            android:authorities="com.airpodsksu.xposed.art"
+            android:exported="true"
+            android:grantUriPermissions="true"
+            android:permission="android.permission.BLUETOOTH_PRIVILEGED" />
+
+        <provider
+            android:name=".DeviceControlsSlice"
+            android:authorities="com.airpodsksu.xposed.controls"
+            android:exported="true"
+            android:grantUriPermissions="true"
+            android:permission="android.permission.BLUETOOTH_PRIVILEGED" />
+
+        <!-- Pixel exposes Activity intents, not broadcast actions, as native preference rows. -->
+        <activity
+            android:name=".ModeActionActivity"
+            android:theme="@android:style/Theme.NoDisplay"
+            android:noHistory="true"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:permission="android.permission.BLUETOOTH_PRIVILEGED" />
+
+    </application>
+
+</manifest>

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">AirPods 助手 (LSPosed)</string>
+    <string name="xposed_description">显示 AirPods 电量卡片，并在兼容的蓝牙设备详情页提供部件图标、噪声控制和耳机设置。作用域：系统界面、设置。</string>
+</resources>

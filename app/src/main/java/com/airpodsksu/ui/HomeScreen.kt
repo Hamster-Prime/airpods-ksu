@@ -103,7 +103,6 @@ import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
@@ -418,8 +417,7 @@ private fun DeviceHeroCard(
 
             val title = when {
                 !uiState.bluetoothEnabled -> "系统蓝牙未开启"
-                uiState.deviceName != null -> uiState.deviceName
-                else -> "等待 AirPods 连接"
+                else -> uiState.deviceName ?: "等待 AirPods 连接"
             }
             AnimatedContent(
                 targetState = title,
@@ -737,9 +735,7 @@ private fun NoiseControlCard(
     val activeMode = pending ?: confirmed
     val activeIndex = modes.indexOf(activeMode)
 
-    val badgeText = pending?.let { "正在切换至 ${it.labelZh}…" }
-        ?: confirmed?.let { "当前：${it.labelZh}" }
-        ?: "等待同步"
+    val badgeText = activeMode?.let { "已选择：${it.labelZh}" } ?: "等待同步"
 
     val activeTint by animateColorAsState(
         targetValue = when (activeMode) {
@@ -766,10 +762,9 @@ private fun NoiseControlCard(
             )
             MiuixStatusPill(
                 text = badgeText,
-                containerColor = if (pending != null) colors.warningContainer else colors.secondaryContainer,
-                contentColor = if (pending != null) colors.onWarningContainer else colors.onSurfaceSecondary,
-                dotColor = if (pending != null) colors.batteryWarning else activeTint,
-                pulsing = pending != null,
+                containerColor = colors.secondaryContainer,
+                contentColor = colors.onSurfaceSecondary,
+                dotColor = activeTint,
             )
         }
 
@@ -824,9 +819,7 @@ private fun NoiseControlCard(
 
                 Row(modifier = Modifier.fillMaxSize()) {
                     modes.forEach { mode ->
-                        val isConfirmed = confirmed == mode && pending == null
-                        val isPending = pending == mode
-                        val isSelected = isConfirmed || isPending
+                        val isSelected = activeMode == mode
                         val modeAccent = when (mode) {
                             NoiseControlMode.ANC -> colors.accentBlue
                             NoiseControlMode.TRANSPARENCY -> colors.accentTeal
@@ -864,20 +857,12 @@ private fun NoiseControlCard(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center,
                         ) {
-                            if (isPending) {
-                                InfiniteProgressIndicator(
-                                    color = contentColor,
-                                    size = 18.dp,
-                                    strokeWidth = 2.dp,
-                                )
-                            } else {
-                                Icon(
-                                    imageVector = mode.iconVector(),
-                                    contentDescription = null,
-                                    tint = contentColor,
-                                    modifier = Modifier.size(19.dp),
-                                )
-                            }
+                            Icon(
+                                imageVector = mode.iconVector(),
+                                contentDescription = null,
+                                tint = contentColor,
+                                modifier = Modifier.size(19.dp),
+                            )
                             Spacer(Modifier.height(3.dp))
                             Text(
                                 text = mode.labelZh,

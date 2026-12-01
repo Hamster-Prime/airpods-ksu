@@ -4,7 +4,8 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 cd "$ROOT"
 flags=(--no-daemon)
 if [[ ${GRADLE_OFFLINE:-0} == 1 ]]; then flags+=(--offline); fi
-./gradlew testDebugUnitTest assembleRelease "${flags[@]}"
+# Only package the KSU companion here; the independent Xposed release requires its own release policy.
+./gradlew :core:testDebugUnitTest :app:testDebugUnitTest :app:assembleRelease "${flags[@]}"
 
 mod="$ROOT/module"
 version=$(sed -n 's/^version=//p' "$mod/module.prop")

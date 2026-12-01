@@ -1,0 +1,4 @@
+-keep class com.airpodsksu.protocol.** { *; }
+-keep class com.airpodsksu.bluetooth.** { *; }
+-keep class org.lsposed.hiddenapibypass.** { *; }
+-dontwarn android.bluetooth.**

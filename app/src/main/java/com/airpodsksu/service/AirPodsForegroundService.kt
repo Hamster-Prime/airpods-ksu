@@ -86,7 +86,7 @@ class AirPodsForegroundService : Service() {
     }
 
     private fun startMonitoring(nm: AirPodsNotificationManager) {
-        overlay = PopupOverlayController(this, app.preferences, coordinator::switchNoiseControl)
+        overlay = PopupOverlayController(this, app.preferences)
         monitor = BleMonitor(adapter, app.keyStore, coordinator::onBleSnapshotReceived, coordinator::onScanLog)
         serviceScope.launch {
             combine(coordinator.uiState, app.preferences.state) { ui, prefs -> ui to prefs }

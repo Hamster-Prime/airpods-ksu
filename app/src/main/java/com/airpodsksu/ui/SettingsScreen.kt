@@ -41,17 +41,9 @@ import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.preference.SwitchPreference
-import top.yukonga.miuix.kmp.preference.WindowDropdownPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
-
-private val autoDismissOptions = listOf(
-    5 to "5 秒",
-    10 to "10 秒",
-    15 to "15 秒",
-    0 to "不自动关闭",
-)
 
 @Composable
 fun SettingsScreen(
@@ -61,16 +53,12 @@ fun SettingsScreen(
     scrollBehavior: ScrollBehavior,
     onPopupEnabledChange: (Boolean) -> Unit,
     onBleLidPopupChange: (Boolean) -> Unit,
-    onAutoDismissSecChange: (Int) -> Unit,
     onOngoingNotifChange: (Boolean) -> Unit,
     onRequestOverlayPermission: () -> Unit,
     onRequestRuntimePermissions: () -> Unit,
     onRefreshKsu: () -> Unit,
 ) {
     val colors = MiuixTheme.colorScheme
-    val dismissLabels = autoDismissOptions.map { it.second }
-    val selectedDismissIndex = autoDismissOptions.indexOfFirst { it.first == prefs.popupAutoDismissSec }
-        .let { if (it < 0) 1 else it }
 
     LazyColumn(
         modifier = Modifier
@@ -95,7 +83,7 @@ fun SettingsScreen(
                 ) {
                     SwitchPreference(
                         title = "连接弹窗",
-                        summary = "关闭后开盖与连接时完全不显示悬浮弹窗",
+                        summary = "开盖时显示电量卡片，合盖或点「完成」后收起；息屏时不弹出",
                         checked = prefs.popupEnabled,
                         onCheckedChange = onPopupEnabledChange,
                     )
@@ -106,19 +94,6 @@ fun SettingsScreen(
                         checked = prefs.bleLidPopupEnabled && prefs.popupEnabled,
                         enabled = prefs.popupEnabled,
                         onCheckedChange = onBleLidPopupChange,
-                    )
-                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-                    WindowDropdownPreference(
-                        items = dismissLabels,
-                        selectedIndex = selectedDismissIndex,
-                        title = "弹窗自动关闭时长",
-                        summary = "无操作后自动收起悬浮弹窗的时间",
-                        enabled = prefs.popupEnabled,
-                        onSelectedIndexChange = { idx ->
-                            autoDismissOptions.getOrNull(idx)?.let { (sec, _) ->
-                                onAutoDismissSecChange(sec)
-                            }
-                        },
                     )
                     HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
                     SwitchPreference(

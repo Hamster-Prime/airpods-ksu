@@ -3,5 +3,11 @@ build/
 app/build/
 local.properties
 keystore.properties
+*.jks
+*.keystore
+*.p12
+*.pfx
+# Local screenshots, device logs and third-party APKs used during investigation.
+/files/
 *.iml
 .idea/

@@ -15,4 +15,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "AirPodsKsu"
-include(":app")
+include(":core", ":app", ":xposed")

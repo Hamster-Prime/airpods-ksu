@@ -1,9 +1,9 @@
-# v1.1.0 构建与校验
+# 构建与校验：LSPosed v0.5.0 / KernelSU v1.1.0
 
 ## 所需工具
 
-- Linux、JDK 17、Bash、zip/unzip、GNU coreutils。使用仓库自带的 Gradle Wrapper。
-- Android SDK：`platforms;android-35` 和 `build-tools;35.0.0`（含 aapt2、apksigner），设置 `ANDROID_HOME`，或在不提交的 `local.properties` 写入 `sdk.dir=/绝对路径`。编译 SDK 35 不等于最高运行版本；最低运行版本为 API 30。
+- Linux、JDK 17 或 21（本工作区使用 21）、Bash、zip/unzip、GNU coreutils。使用仓库自带的 Gradle 9.3.1 Wrapper。
+- 当前源码的 `:core`、`:app`、`:xposed` 均编译到 Android 17（API 37），最低 API 30。安装 SDK 包 `platforms;android-37.0`、`build-tools;36.0.0`（供 AGP 使用）及 `build-tools;37.0.0`（下列审计使用 aapt2、apksigner、dexdump）。设置 `ANDROID_HOME`。能安装 APK 不等于框架、ROM 或耳机支持全部功能。
 - 本版构建不需要 Go/NDK；不构建、不刷入旧版可选 L2CAP 原生补丁。首次获取 Gradle/SDK/依赖可能需要网络，这与手机端运行时零网络权限无关。
 
 ## 签名：可原位更新的必要条件
@@ -17,17 +17,46 @@ keyAlias=你的密钥别名
 keyPassword=本机保管的密码
 ```
 
-没有这个文件时会回退到本机 Android debug keystore，仅供测试。不同机器/被重置的 debug keystore 通常签名不同，不能覆盖已有 APK；请妥善保存原密钥。不要为了解决签名冲突而在脚本中自动卸载用户安装。
+对 **Xposed v0.3.0（versionCode 3）及以后版本**，正式发布不再回退到 debug 签名。缺少受控密钥时，仍可运行单元测试，无需构建 debug APK；不要把 debug 签名产物放到 `dist/`。KernelSU v1.1.0 的旧伴侣 APK 构建仍保留本地 debug 签名回退，仅供测试。
 
-## 构建命令与产物
+## LSPosed APK
+
+**没有正式密钥也可验证：**
 
 ```bash
 export ANDROID_HOME=/path/to/android-sdk
+./gradlew :core:testDebugUnitTest :xposed:testDebugUnitTest
+```
+
+**正式发布由密钥持有人在受信任环境执行：**
+
+1. 使用 **AirPods 项目专用**、由发布者掌控并有离线备份的签名密钥。若尚无专用密钥，先在发布者的受控环境建立和备份；不要借用别的应用的密钥。不要把 keystore、密码、`keystore.properties` 或其内容发到聊天、日志或版本库。配置文件仅允许密钥持有人读取。
+2. 按上文在构建机器根项目目录配置 `keystore.properties`。从发布者**独立保存的正式公开证书**核对 SHA-256 指纹；例如运行 `keytool -printcert -file airpods-release.cer` 读取公开证书。将确认的指纹（64 位十六进制，可以带冒号）设为 `AIRPODS_RELEASE_CERT_SHA256`。不要从正在验收的 APK 临时提取一个指纹来“满足”检查。
+3. 执行下列命令；完整证书指纹与 APK 文件摘要应随正式交付一起记录。
+
+```bash
+export ANDROID_HOME=/path/to/android-sdk
+export AIRPODS_RELEASE_CERT_SHA256='<可信的正式证书 SHA-256>'
+./scripts/build-xposed.sh
+(cd dist && sha256sum -c airpods-xposed-v0.5.0.apk.sha256)
+```
+
+缓存齐全时可设 `GRADLE_OFFLINE=1`。脚本运行 core 与 xposed 单元测试、构建 **R8 release**，再独立验证 APK 签名、包名，拒绝 Android Debug 证书、指纹不符或多签名的包；核对 APK 内的现代 libxposed 入口清单、静态 SystemUI + Settings 作用域及目标 API，并确认引用的入口类在优化后的 DEX 中。通过才从 `xposed/build/outputs/apk/release/xposed-release.apk` 复制到 `dist/airpods-xposed-v0.5.0.apk`，并生成同名 `.sha256` 文件。
+
+v0.5.0（versionCode 6）与 v0.3.x、v0.4.0 同签名，可直接覆盖。更新后需检查「系统界面」和「设置」两个作用域并重启。
+
+**旧测试版迁移**：此前的 v0.1.0 与 v0.2.0 测试 APK 使用 Android debug 证书；版本号升高不能跨签名原位覆盖。要换到正式证书，先停用模块、重启，再由机主决定是否卸载旧模块 APK 后安装正式版、重新启用。不要卸载蓝牙组件，也无需清除蓝牙配对或 SystemUI 数据。后续正式更新继续核对同一发布者的证书。安装、兼容条件和设备端验收见 [LSPosed 说明](xposed/README.md)。
+
+## KernelSU ZIP
+
+```bash
+export ANDROID_HOME=/path/to/android-sdk
+export BUILD_TOOLS_DIR="$ANDROID_HOME/build-tools/37.0.0"
 ./scripts/build-module.sh
 (cd dist && sha256sum -c airpods-ksu-v1.1.0.zip.sha256)
 ```
 
-如果 Gradle 发行包和依赖已全部缓存可用 `GRADLE_OFFLINE=1 ./scripts/build-module.sh`。脚本运行 `testDebugUnitTest assembleRelease`，生成 `app/build/outputs/apk/release/app-release.apk`，再以明示清单打包：`module.prop`、5 个脚本（`customize`、`service`、`cleanup`、`action`、`uninstall`）、`system/priv-app/AirPodsKsu/AirPodsKsu.apk`、`system/etc/permissions/privapp-permissions-com.airpodsksu.xml`。通过审计后才写入 `dist/airpods-ksu-v1.1.0.zip` 及 `.zip.sha256`。
+如果 Gradle 发行包和依赖已全部缓存可用 `GRADLE_OFFLINE=1 ./scripts/build-module.sh`。脚本只运行 `:core:testDebugUnitTest :app:testDebugUnitTest :app:assembleRelease`，生成 `app/build/outputs/apk/release/app-release.apk`，再以明示清单打包：`module.prop`、5 个脚本（`customize`、`service`、`cleanup`、`action`、`uninstall`）、`system/priv-app/AirPodsKsu/AirPodsKsu.apk`、`system/etc/permissions/privapp-permissions-com.airpodsksu.xml`。通过审计后才写入 `dist/airpods-ksu-v1.1.0.zip` 及 `.zip.sha256`。
 
 ```bash
 # 仅模拟生命周期，不要求 SDK 或连接手机（Linux）

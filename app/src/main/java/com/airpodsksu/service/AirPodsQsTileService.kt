@@ -34,7 +34,7 @@ class AirPodsQsTileService : TileService() {
                         tile.subtitle = if (ui.isConnected) "未支持或待连接" else "未连接"
                     }
                 } else {
-                    val active = ui.confirmedNoiseControl
+                    val active = ui.pendingNoiseControl ?: ui.confirmedNoiseControl
                     tile.state = Tile.STATE_ACTIVE
                     tile.label = active?.labelZh ?: "噪声控制"
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -43,7 +43,7 @@ class AirPodsQsTileService : TileService() {
                             ui.rightBattery?.let { "右${it.percent}%" },
                             ui.singleBattery?.let { "${it.percent}%" },
                         ).joinToString(" ")
-                        tile.subtitle = ui.pendingNoiseControl?.let { "等待耳机确认：${it.labelZh}" } ?: bat.ifEmpty { ui.deviceName ?: "已连接" }
+                        tile.subtitle = bat.ifEmpty { ui.deviceName ?: "已连接" }
                     }
                 }
                 tile.updateTile()
@@ -63,7 +63,7 @@ class AirPodsQsTileService : TileService() {
         val ui = app.coordinator.uiState.value
         val modes = ui.capabilities.availableNoiseControlModes
         if (ui.aapState == ConnectionState.READY && modes.isNotEmpty()) {
-            val current = ui.confirmedNoiseControl
+            val current = ui.pendingNoiseControl ?: ui.confirmedNoiseControl
             val nextIdx = if (current == null) 0 else (modes.indexOf(current) + 1) % modes.size
             app.coordinator.switchNoiseControl(modes[nextIdx])
         } else {
